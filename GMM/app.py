@@ -371,4 +371,26 @@ with tab1:
 with tab2:
     st.subheader("Cluster Distribution & Average Feature Values")
     cluster_size = (
-        df_model["Cluster_Label"].value_counts().sort_index().to_frame(
+        df_model["Cluster_Label"].value_counts().sort_index().to_frame(name="Count")
+    )
+    cluster_profile = df_model.groupby("Cluster_Label")[FEATURES].mean()
+    final_analysis = pd.merge(cluster_size, cluster_profile, left_index=True, right_index=True)
+    final_analysis.insert(
+        0,
+        "Segment_Name",
+        [cluster_names.get(idx, f"Cluster {idx}") for idx in final_analysis.index],
+    )
+    st.dataframe(final_analysis.round(3), use_container_width=True)
+
+with tab3:
+    st.subheader("2D PCA Projection")
+    st.pyplot(plot_pca_clusters(x_scaled, df_model["Cluster_Label"].values, cluster_names))
+
+with tab4:
+    st.subheader("Top Feedback Words by Cluster")
+    top_n = st.slider("Top N words", min_value=3, max_value=15, value=5)
+    for cid in sorted(df_model["Cluster_Label"].unique()):
+        seg_label = cluster_names.get(cid, f"Cluster {cid}")
+        st.markdown(f"**Cluster {cid} — {seg_label}**")
+        top_words = get_top_words_by_cluster(df_model, cid, top_n=top_n)
+        st.write(top_words)
